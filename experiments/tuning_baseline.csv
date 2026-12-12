@@ -1,0 +1,9 @@
+params,roc_auc_mean,roc_auc_std,rank_test_score
+"{'model__C': 0.1, 'model__class_weight': 'balanced'}",0.8099931387036516,0.0028963607708452272,1
+"{'model__C': 1, 'model__class_weight': 'balanced'}",0.8099420331939047,0.0028590503313777136,2
+"{'model__C': 10, 'model__class_weight': 'balanced'}",0.8099253929839332,0.002892107302788185,3
+"{'model__C': 0.01, 'model__class_weight': 'balanced'}",0.8096145165347991,0.002999630925237383,4
+"{'model__C': 0.1, 'model__class_weight': None}",0.8094207695503398,0.0030984088559907726,5
+"{'model__C': 1, 'model__class_weight': None}",0.8093501096562123,0.0030543074895653297,6
+"{'model__C': 10, 'model__class_weight': None}",0.8093467764998538,0.003063156844872183,7
+"{'model__C': 0.01, 'model__class_weight': None}",0.8087926793639404,0.003181680813420066,8
