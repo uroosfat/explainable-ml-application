@@ -1,0 +1,72 @@
+{
+  "final_model": "LightGBM",
+  "best_params": {
+    "model__colsample_bytree": 0.6661067756252009,
+    "model__learning_rate": 0.020865069562575455,
+    "model__min_child_samples": 18,
+    "model__n_estimators": 543,
+    "model__num_leaves": 148,
+    "model__subsample": 0.679486272613669
+  },
+  "cv_roc_auc": 0.8806796188200842,
+  "test_metrics": {
+    "roc_auc": 0.8796320655244929,
+    "f1": 0.6518826518826519,
+    "precision": 0.7305203209940461,
+    "recall": 0.5885297184567257,
+    "accuracy": 0.826031746031746
+  },
+  "features": [
+    "hotel",
+    "lead_time",
+    "arrival_date_month",
+    "stays_in_weekend_nights",
+    "stays_in_week_nights",
+    "adults",
+    "children",
+    "babies",
+    "meal",
+    "country",
+    "market_segment",
+    "distribution_channel",
+    "is_repeated_guest",
+    "previous_cancellations",
+    "previous_bookings_not_canceled",
+    "reserved_room_type",
+    "booking_changes",
+    "deposit_type",
+    "days_in_waiting_list",
+    "customer_type",
+    "adr",
+    "total_of_special_requests"
+  ],
+  "categorical": [
+    "hotel",
+    "arrival_date_month",
+    "meal",
+    "country",
+    "market_segment",
+    "distribution_channel",
+    "reserved_room_type",
+    "deposit_type",
+    "customer_type"
+  ],
+  "numeric": [
+    "lead_time",
+    "stays_in_weekend_nights",
+    "stays_in_week_nights",
+    "adults",
+    "children",
+    "babies",
+    "is_repeated_guest",
+    "previous_cancellations",
+    "previous_bookings_not_canceled",
+    "booking_changes",
+    "days_in_waiting_list",
+    "adr",
+    "total_of_special_requests"
+  ],
+  "target": "is_canceled",
+  "seed": 42,
+  "output_scale_note": "predict_proba[:, 1] = probability of cancellation"
+}

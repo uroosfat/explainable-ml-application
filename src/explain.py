@@ -14,6 +14,7 @@ Import (for the Streamlit app):
 """
 import json
 import sys
+import warnings
 from pathlib import Path
 
 import joblib
@@ -23,6 +24,7 @@ import pandas as pd
 import shap
 from lime.lime_tabular import LimeTabularExplainer
 
+warnings.filterwarnings("ignore", message="X does not have valid feature names")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preprocess import load_split, SEED, EXPERIMENTS_DIR  # noqa: E402
 
@@ -31,6 +33,9 @@ MODELS_DIR = ROOT / "models"
 N_EVAL = 30            # number of random test observations to evaluate
 LIME_SAMPLES = 3000    # perturbed samples LIME draws per explanation
 N_BACKGROUND = 100     # background rows for SHAP
+LIME_KERNEL_WIDTH = 0.75      # lime's default is 0.75*sqrt(22) = 3.5, which is too wide here (see kernel sensitivity table)
+LIME_AROUND_INSTANCE = False
+LIME_DISCRETIZE = True
 SCALE = "probability of cancellation (0 to 1)"
 
 
@@ -88,7 +93,8 @@ class ExplanationPipeline:
                 self.Xt_train, feature_names=self.names,
                 categorical_features=self.cat_idx, categorical_names=self.cat_names,
                 class_names=["not cancelled", "cancelled"], mode="classification",
-                discretize_continuous=True, random_state=seed)
+                discretize_continuous=LIME_DISCRETIZE, random_state=seed,
+                kernel_width=LIME_KERNEL_WIDTH, sample_around_instance=LIME_AROUND_INSTANCE)
         return self._lime_cache[seed]
 
     def predict_proba(self, row_df):
@@ -207,6 +213,24 @@ def seed_stability(ep, row_df, seeds=(0, 1, 2, 3, 4)):
     return pd.DataFrame(rows), counts, float(np.mean(jac))
 
 
+def kernel_sensitivity(ep, X_test, test_indices, widths=(None, 2.0, 1.0, 0.75, 0.5)):
+    """How LIME fidelity and LIME-SHAP agreement change with LIME's kernel width."""
+    global LIME_KERNEL_WIDTH
+    saved, out = LIME_KERNEL_WIDTH, []
+    for w in widths:
+        LIME_KERNEL_WIDTH = w
+        ep._lime_cache = {}
+        r2, ag = [], []
+        for i in test_indices:
+            r = ep.explain(X_test.iloc[[i]])
+            r2.append(r["lime"]["fidelity_r2"]); ag.append(r["agreement"]["top3"])
+        out.append({"kernel_width": "default (3.52)" if w is None else w,
+                    "mean_lime_r2": np.mean(r2), "mean_top3_agreement": np.mean(ag)})
+    LIME_KERNEL_WIDTH = saved
+    ep._lime_cache = {}
+    return pd.DataFrame(out)
+
+
 def main():
     EXPERIMENTS_DIR.mkdir(exist_ok=True)
     ep = ExplanationPipeline()
@@ -219,17 +243,22 @@ def main():
     summ.to_csv(EXPERIMENTS_DIR / "explanation_eval_30_summary.csv")
     print("\nSummary over", N_EVAL, "observations:\n", summ.round(4))
 
-    c1 = df[df["top3_agreement"] >= 2 / 3].sort_values("lime_r2").iloc[-1]
+    # case 1: best combination of high LIME fidelity and strong LIME-SHAP agreement
+    c1 = df.sort_values(["top3_agreement", "lime_r2"], ascending=False).iloc[0]
     rest = df[df["test_index"] != c1["test_index"]]
-    c2 = rest.sort_values("lime_r2").iloc[0]
+    c2 = rest.sort_values("lime_r2").iloc[0]                       # lowest LIME fidelity
     rest = rest[rest["test_index"] != c2["test_index"]]
-    c3 = rest.sort_values(["top3_agreement", "lime_r2"]).iloc[0]
+    c3 = rest.sort_values(["top3_agreement", "lime_r2"]).iloc[0]  # weakest agreement
     cases = {"1_high_fidelity_strong_agreement": c1, "2_low_fidelity": c2,
              "3_substantial_disagreement": c3}
     case_df = pd.DataFrame(cases).T
     case_df.to_csv(EXPERIMENTS_DIR / "explanation_cases.csv")
     print("\nRepresentative cases:\n", case_df[["test_index", "model_prob", "lime_r2",
                                               "top3_agreement", "lime_top3", "shap_top3"]])
+
+    ks = kernel_sensitivity(ep, X_test, df["test_index"].tolist())
+    ks.to_csv(EXPERIMENTS_DIR / "lime_kernel_sensitivity.csv", index=False)
+    print("\nLIME kernel width sensitivity (same 30 observations):\n", ks.round(3))
 
     i = int(df.iloc[0]["test_index"])
     st, counts, jac = seed_stability(ep, X_test.iloc[[i]])
