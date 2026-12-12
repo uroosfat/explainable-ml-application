@@ -1,16 +1,18 @@
 """
-explain.py: LIME + SHAP explanation pipeline for the saved final model.
+explain.py: LIME + SHAP explanation code for the saved final model.
 
 Both methods explain the SAME quantity: the model's predicted probability of
-cancellation, P(is_canceled = 1), on a 0-1 scale. Both work on the 22 model-input
-columns, which map one-to-one to the 22 original input features.
+cancellation, P(is_canceled = 1), on a 0-1 scale. Both work on the model-input
+columns, which map one-to-one to the original input features.
 
-Usage (from the repo root, with .venv active):
-    python src/explain.py            # runs the 30-observation evaluation + seed stability
-Import (for the Streamlit app):
-    from explain import ExplanationPipeline
-    ep = ExplanationPipeline()
-    result = ep.explain(one_row_dataframe)
+It loads everything from artifacts/ (model.joblib, background.csv, lime_train_sample.csv,
+metadata.json), so it never retrains and does not need the training data.
+
+For the Streamlit app / the evaluation notebook:
+    from explain import explain_row
+    result = explain_row(one_row_dataframe)         # one row, original input features
+Run the 30-observation evaluation from the repo root:
+    python src/explain.py
 """
 import json
 import sys
@@ -18,21 +20,20 @@ import warnings
 from pathlib import Path
 
 import joblib
-import matplotlib
 import numpy as np
 import pandas as pd
 import shap
 from lime.lime_tabular import LimeTabularExplainer
 
 warnings.filterwarnings("ignore", message="X does not have valid feature names")
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from preprocess import load_split, SEED, EXPERIMENTS_DIR  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # saved pipeline may reference src/preprocess.py
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS_DIR = ROOT / "models"
+ARTIFACTS_DIR = ROOT / "artifacts"
+EXPERIMENTS_DIR = ROOT / "experiments"
+SEED = 42
 N_EVAL = 30            # number of random test observations to evaluate
 LIME_SAMPLES = 3000    # perturbed samples LIME draws per explanation
-N_BACKGROUND = 100     # background rows for SHAP
 LIME_KERNEL_WIDTH = 0.75      # lime's default is 0.75*sqrt(22) = 3.5, which is too wide here (see kernel sensitivity table)
 LIME_AROUND_INSTANCE = False
 LIME_DISCRETIZE = True
@@ -51,37 +52,48 @@ def _first(x):
     return float(np.ravel(x)[0])
 
 
+def agreement(lime_weights, shap_values, k=3):
+    """Top-k agreement (shared / k) and directional agreement among the shared features."""
+    top_l = sorted(lime_weights, key=lambda f: -abs(lime_weights[f]))[:k]
+    top_s = sorted(shap_values, key=lambda f: -abs(shap_values[f]))[:k]
+    shared = [f for f in top_l if f in top_s]
+    same = [np.sign(lime_weights[f]) == np.sign(shap_values[f]) for f in shared]
+    return {"top3": len(shared) / k, "shared": shared, "lime_top3": top_l, "shap_top3": top_s,
+            "directional": float(np.mean(same)) if same else None}
+
+
 class ExplanationPipeline:
-    def __init__(self, model_path=None, meta_path=None, n_background=N_BACKGROUND):
-        self.pipe = joblib.load(model_path or MODELS_DIR / "final_model.joblib")
-        with open(meta_path or MODELS_DIR / "model_metadata.json") as fh:
+    def __init__(self, artifacts_dir=None):
+        d = Path(artifacts_dir or ARTIFACTS_DIR)
+        self.pipe = joblib.load(d / "model.joblib")
+        with open(d / "metadata.json") as fh:
             self.meta = json.load(fh)
         self.prep = self.pipe.named_steps["prep"]
         self.clf = self.pipe.named_steps["model"]
         self.features = self.meta["features"]
 
-        X_train, _, _, _ = load_split()
-        Xt = self._transform(X_train)
+        lime_raw = pd.read_csv(d / "lime_train_sample.csv")[self.features]
+        bg_raw = pd.read_csv(d / "background.csv")[self.features]
+        self.Xt_lime = self._transform(lime_raw)
         self.names = [_base_name(n) for n in self.prep.get_feature_names_out()]
         self.cat_idx = [i for i, n in enumerate(self.names) if n in self.meta["categorical"]]
 
-        # code -> readable label for each categorical column (learned from the training data)
+        # code -> readable label for every allowed category (found by encoding probe rows)
         self.cat_names = {}
+        base = lime_raw.iloc[[0]]
         for i in self.cat_idx:
-            pairs = pd.DataFrame({"c": Xt[:, i].astype(int),
-                                  "l": X_train[self.names[i]].astype(str).values}).drop_duplicates("c")
-            labels = [str(c) for c in range(int(pairs["c"].max()) + 1)]
-            for c, l in zip(pairs["c"], pairs["l"]):
-                if c >= 0:
-                    labels[c] = l
-            self.cat_names[i] = labels
+            col, cats = self.names[i], self.meta["categories"][self.names[i]]
+            probe = pd.concat([base] * len(cats), ignore_index=True)
+            probe[col] = cats
+            codes = self._transform(probe)[:, i]
+            labels = {int(c): str(l) for c, l in zip(codes, cats) if np.isfinite(c) and c >= 0}
+            size = max(max(labels, default=0), int(np.nanmax(self.Xt_lime[:, i]))) + 1
+            self.cat_names[i] = [labels.get(k, str(k)) for k in range(size)]
 
-        self.Xt_train = Xt
         self._lime_cache = {}
-        rng = np.random.RandomState(SEED)
-        bg = Xt[rng.choice(len(Xt), n_background, replace=False)]
         self.shap_explainer = shap.TreeExplainer(
-            self.clf, data=bg, feature_perturbation="interventional", model_output="probability")
+            self.clf, data=self._transform(bg_raw),
+            feature_perturbation="interventional", model_output="probability")
 
     # ------------------------------------------------------------------ helpers
     def _transform(self, df):
@@ -90,7 +102,7 @@ class ExplanationPipeline:
     def _lime_explainer(self, seed):
         if seed not in self._lime_cache:
             self._lime_cache[seed] = LimeTabularExplainer(
-                self.Xt_train, feature_names=self.names,
+                self.Xt_lime, feature_names=self.names,
                 categorical_features=self.cat_idx, categorical_names=self.cat_names,
                 class_names=["not cancelled", "cancelled"], mode="classification",
                 discretize_continuous=LIME_DISCRETIZE, random_state=seed,
@@ -116,8 +128,7 @@ class ExplanationPipeline:
             sv = sv[1]
         sv = np.asarray(sv)
         vals = sv[0, :, 1] if sv.ndim == 3 else sv[0]
-        ev = np.ravel(self.shap_explainer.expected_value)
-        base = float(ev[-1])
+        base = float(np.ravel(self.shap_explainer.expected_value)[-1])
         return {"values": {n: float(v) for n, v in zip(self.names, vals)},
                 "base_value": base, "reconstructed": base + float(vals.sum())}
 
@@ -129,20 +140,15 @@ class ExplanationPipeline:
         p_model = float(self.clf.predict_proba(xt.reshape(1, -1))[0, 1])
         lime_r = self.lime_explain(xt, lime_seed, num_samples)
         shap_r = self.shap_explain(xt)
-
-        top_l = sorted(lime_r["weights"], key=lambda k: -abs(lime_r["weights"][k]))[:3]
-        top_s = sorted(shap_r["values"], key=lambda k: -abs(shap_r["values"][k]))[:3]
-        shared = [f for f in top_l if f in top_s]
-        same_sign = [np.sign(lime_r["weights"][f]) == np.sign(shap_r["values"][f]) for f in shared]
+        ag = agreement(lime_r["weights"], shap_r["values"])
         return {
             "feature_values": {f: row_df[f].iloc[0] for f in self.features},
             "model_probability": p_model,
             "scale": SCALE,
-            "lime": {**lime_r, "top3": top_l},
-            "shap": {**shap_r, "top3": top_s,
+            "lime": {**lime_r, "top3": ag["lime_top3"]},
+            "shap": {**shap_r, "top3": ag["shap_top3"],
                      "abs_error": abs(shap_r["reconstructed"] - p_model)},
-            "agreement": {"top3": len(shared) / 3, "shared": shared,
-                          "directional": float(np.mean(same_sign)) if same_sign else None},
+            "agreement": {"top3": ag["top3"], "shared": ag["shared"], "directional": ag["directional"]},
         }
 
     # ------------------------------------------------------------------ app helpers
@@ -178,8 +184,36 @@ class ExplanationPipeline:
                 "methods can sometimes highlight different details. Treat them as a guide, not a guarantee.")
 
 
+# ====================================================================== module-level API
+_EP = None
+
+
+def get_pipeline():
+    """Load the artifacts once and reuse them (use st.cache_resource around this in the app)."""
+    global _EP
+    if _EP is None:
+        _EP = ExplanationPipeline()
+    return _EP
+
+
+def explain_row(row_df, lime_seed=SEED, num_samples=LIME_SAMPLES):
+    """Runs LIME, SHAP and the agreement measures for one booking (one-row DataFrame)."""
+    return get_pipeline().explain(row_df, lime_seed, num_samples)
+
+
+def lime_explain(row_df, seed=SEED, num_samples=LIME_SAMPLES):
+    ep = get_pipeline()
+    return ep.lime_explain(ep._transform(row_df[ep.features])[0], seed, num_samples)
+
+
+def shap_explain(row_df):
+    ep = get_pipeline()
+    return ep.shap_explain(ep._transform(row_df[ep.features])[0])
+
+
 # ====================================================================== evaluation
 def evaluate_sample(ep, n=N_EVAL, seed=SEED):
+    from preprocess import load_split
     _, _, X_test, y_test = load_split()
     idx = np.random.RandomState(seed).choice(len(X_test), n, replace=False)
     rows = []
@@ -233,7 +267,7 @@ def kernel_sensitivity(ep, X_test, test_indices, widths=(None, 2.0, 1.0, 0.75, 0
 
 def main():
     EXPERIMENTS_DIR.mkdir(exist_ok=True)
-    ep = ExplanationPipeline()
+    ep = get_pipeline()
     print(f"Evaluating {N_EVAL} random test observations ...")
     df, X_test = evaluate_sample(ep)
     df.to_csv(EXPERIMENTS_DIR / "explanation_eval_30.csv", index=False)

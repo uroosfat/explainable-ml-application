@@ -1,0 +1,101 @@
+hotel,lead_time,arrival_date_month,stays_in_weekend_nights,stays_in_week_nights,adults,children,babies,meal,country,market_segment,distribution_channel,is_repeated_guest,previous_cancellations,previous_bookings_not_canceled,reserved_room_type,booking_changes,deposit_type,days_in_waiting_list,customer_type,adr,total_of_special_requests
+City Hotel,109,June,0,2,3,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,159.3,1
+Resort Hotel,60,August,0,4,2,2,0,BB,PRT,Direct,Direct,0,0,0,C,0,No Deposit,0,Transient,188.0,0
+City Hotel,3,August,0,1,2,0,0,BB,PRT,Direct,Direct,0,0,0,A,0,No Deposit,0,Transient,75.0,0
+City Hotel,225,April,1,1,2,0,0,HB,FRA,Groups,TA/TO,0,0,0,A,1,No Deposit,0,Transient-Party,141.0,0
+Resort Hotel,1,January,0,1,1,0,0,BB,PRT,Direct,Direct,1,0,1,A,0,No Deposit,0,Transient,45.0,0
+Resort Hotel,35,September,1,3,2,0,0,HB,PRT,Online TA,TA/TO,0,0,0,E,0,No Deposit,0,Transient,198.0,3
+City Hotel,31,March,2,3,2,0,0,BB,DEU,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,68.0,1
+City Hotel,205,July,2,8,1,0,0,BB,GEO,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,90.95,1
+City Hotel,0,July,2,1,2,0,0,BB,NOR,Direct,Direct,0,0,0,D,0,No Deposit,0,Transient,126.0,0
+City Hotel,88,October,2,4,2,0,0,HB,FRA,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,106.25,0
+Resort Hotel,5,November,2,2,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,F,0,No Deposit,0,Transient,67.99,1
+City Hotel,83,May,0,2,2,0,0,BB,IRL,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,135.0,0
+Resort Hotel,26,April,1,3,1,0,0,BB,AUT,Corporate,Corporate,1,0,1,E,3,No Deposit,0,Group,50.0,0
+City Hotel,30,January,2,0,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,79.6,1
+Resort Hotel,63,September,0,4,2,1,0,HB,PRT,Direct,Direct,0,0,0,A,0,No Deposit,0,Transient,142.5,1
+Resort Hotel,161,August,2,5,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,E,0,No Deposit,0,Transient,213.43,2
+City Hotel,2,January,1,4,2,0,0,SC,FRA,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,73.36,1
+City Hotel,54,August,2,5,3,0,0,HB,AUT,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,208.41,1
+City Hotel,99,February,0,1,2,0,0,BB,PRT,Corporate,TA/TO,0,0,0,A,2,No Deposit,0,Transient-Party,80.0,0
+City Hotel,6,July,0,4,2,0,0,BB,CHE,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,144.0,1
+City Hotel,99,May,2,6,2,0,0,BB,DEU,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,139.5,0
+City Hotel,2,April,1,4,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,F,0,No Deposit,0,Transient,162.47,2
+Resort Hotel,2,February,0,1,2,0,0,BB,FIN,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,55.0,1
+City Hotel,1,September,0,1,2,0,0,BB,PRT,Direct,Direct,0,0,0,A,0,No Deposit,0,Transient,105.0,1
+Resort Hotel,10,July,1,1,2,0,0,BB,PRT,Direct,Direct,0,0,0,A,0,No Deposit,0,Transient-Party,145.0,0
+City Hotel,43,November,0,4,1,0,0,HB,ROU,Online TA,TA/TO,0,0,0,A,1,No Deposit,0,Transient,124.1,3
+City Hotel,11,March,1,2,2,0,0,BB,BRA,Direct,Direct,0,0,0,A,0,No Deposit,0,Transient,79.2,1
+City Hotel,38,December,0,2,2,0,0,BB,PRT,Corporate,TA/TO,0,0,0,A,0,No Deposit,9,Transient-Party,85.0,0
+City Hotel,40,October,1,1,2,0,0,BB,PRT,Direct,Direct,0,1,0,A,0,No Deposit,0,Transient,117.67,1
+City Hotel,112,June,2,2,2,0,0,HB,DEU,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,187.2,0
+Resort Hotel,8,March,0,2,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,65.0,1
+Resort Hotel,39,March,2,5,3,1,0,BB,POL,Online TA,TA/TO,0,0,0,G,0,No Deposit,0,Transient,100.0,0
+City Hotel,113,November,2,5,2,0,0,BB,DEU,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,85.0,2
+City Hotel,237,August,0,5,2,0,0,BB,GBR,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,80.1,0
+Resort Hotel,1,June,1,1,2,0,0,BB,PRT,Direct,TA/TO,0,0,0,A,0,No Deposit,0,Group,149.0,0
+City Hotel,101,April,1,3,2,0,0,BB,CHE,Online TA,TA/TO,0,0,0,B,0,No Deposit,0,Transient-Party,77.78,1
+City Hotel,21,October,1,4,2,0,0,BB,ITA,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,109.6,1
+Resort Hotel,94,April,0,2,2,0,0,BB,PRT,Direct,Direct,1,0,2,E,0,No Deposit,0,Transient,103.5,0
+City Hotel,250,July,2,1,2,0,0,BB,PRT,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,72.08,2
+City Hotel,170,March,0,3,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,102.6,1
+City Hotel,258,August,2,4,2,0,0,BB,DEU,Offline TA/TO,TA/TO,0,0,0,D,0,No Deposit,0,Group,82.44,0
+Resort Hotel,4,March,2,1,2,0,0,BB,USA,Offline TA/TO,TA/TO,0,0,0,D,0,No Deposit,0,Transient,43.0,0
+Resort Hotel,123,November,0,1,2,0,0,BB,POL,Direct,Direct,0,0,0,A,1,No Deposit,0,Transient,34.02,0
+City Hotel,47,February,2,0,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,78.3,1
+Resort Hotel,2,August,0,2,2,2,0,BB,FRA,Online TA,TA/TO,0,0,0,G,0,No Deposit,0,Transient,252.0,0
+Resort Hotel,25,March,0,2,2,0,0,BB,IRL,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,70.0,0
+Resort Hotel,0,February,0,1,2,0,0,BB,IRL,Direct,Direct,0,0,0,F,0,No Deposit,0,Transient,85.0,0
+City Hotel,173,July,1,3,1,1,0,BB,IRL,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,65.49,1
+Resort Hotel,4,February,4,10,1,0,0,BB,FIN,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,22.5,0
+City Hotel,36,October,1,2,2,1,0,BB,FRA,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,100.0,1
+City Hotel,16,March,0,1,1,0,0,BB,ESP,Online TA,TA/TO,0,0,0,B,1,No Deposit,0,Transient-Party,103.0,1
+Resort Hotel,247,June,2,5,2,0,0,HB,DEU,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,80.76,0
+Resort Hotel,97,April,1,1,2,0,0,Undefined,ESP,Online TA,TA/TO,0,0,0,A,1,No Deposit,0,Transient,115.2,1
+City Hotel,3,July,0,1,2,0,0,BB,PRT,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient-Party,75.0,0
+City Hotel,18,February,2,1,2,0,0,BB,DEU,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,82.8,1
+City Hotel,211,August,2,1,2,2,0,BB,ITA,Direct,Direct,0,0,0,E,2,No Deposit,0,Transient,174.2,0
+Resort Hotel,108,July,3,8,2,0,0,HB,GBR,Offline TA/TO,TA/TO,0,0,0,D,0,No Deposit,0,Contract,153.5,0
+City Hotel,9,April,4,9,1,0,0,BB,PRT,Aviation,Corporate,0,0,0,D,1,No Deposit,0,Transient,110.0,1
+Resort Hotel,2,October,0,1,1,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,58.0,0
+Resort Hotel,33,June,2,2,2,2,0,HB,AUS,Online TA,TA/TO,0,0,0,G,0,No Deposit,0,Transient,273.0,0
+Resort Hotel,48,August,2,3,2,0,0,HB,NLD,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,251.0,0
+Resort Hotel,0,May,0,1,1,0,0,BB,Unknown,Corporate,Corporate,0,0,2,A,0,No Deposit,0,Transient,42.0,0
+Resort Hotel,193,July,0,3,2,0,0,BB,CN,Direct,Direct,0,0,0,G,0,No Deposit,0,Transient,233.6,2
+City Hotel,19,October,0,2,2,0,0,BB,ITA,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,114.73,1
+City Hotel,23,August,2,1,2,0,0,BB,IRL,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,190.0,0
+City Hotel,205,October,0,4,2,0,0,SC,ROU,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,85.5,2
+City Hotel,28,November,0,1,1,0,0,SC,POL,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,110.0,0
+City Hotel,181,July,1,4,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,76.5,0
+City Hotel,147,June,2,0,2,0,0,HB,DEU,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,180.0,1
+City Hotel,135,October,0,2,3,0,0,BB,BEL,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,151.2,3
+City Hotel,93,October,2,5,2,0,1,HB,GBR,Online TA,TA/TO,0,0,0,D,1,No Deposit,0,Transient,150.56,1
+City Hotel,315,September,1,1,2,0,0,BB,PRT,Groups,TA/TO,0,0,0,A,0,No Deposit,38,Transient-Party,65.0,1
+Resort Hotel,190,June,2,5,2,0,0,BB,PRT,Direct,Direct,0,0,0,D,3,No Deposit,0,Transient,122.5,2
+City Hotel,23,February,1,3,2,0,0,BB,ITA,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,100.3,0
+City Hotel,1,September,0,2,2,0,0,SC,LIE,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,91.2,0
+City Hotel,6,June,0,1,1,0,0,BB,PRT,Aviation,TA/TO,1,1,7,A,0,No Deposit,0,Transient,95.0,0
+City Hotel,273,July,1,3,2,2,0,BB,ESP,Online TA,TA/TO,0,0,0,F,0,No Deposit,0,Transient,179.1,0
+Resort Hotel,50,August,2,5,2,0,0,BB,IRL,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,123.88,1
+Resort Hotel,158,July,2,3,2,0,0,HB,PRT,Direct,Direct,0,0,0,A,0,No Deposit,0,Transient-Party,99.7,1
+City Hotel,81,April,1,2,2,0,0,BB,FRA,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,75.0,0
+Resort Hotel,88,October,2,5,2,0,0,BB,GBR,Offline TA/TO,TA/TO,0,0,0,D,1,No Deposit,0,Contract,50.03,2
+Resort Hotel,174,August,2,5,2,0,1,Undefined,PRT,Direct,Direct,0,0,0,D,0,No Deposit,0,Transient,248.36,2
+Resort Hotel,152,May,1,2,2,0,0,BB,ARG,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,47.4,1
+City Hotel,92,March,2,2,2,0,0,BB,DEU,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,72.49,1
+City Hotel,125,August,2,2,1,1,0,BB,FRA,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,111.6,1
+Resort Hotel,27,July,0,4,2,1,0,HB,ITA,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,207.59,1
+City Hotel,292,June,2,5,2,1,0,HB,LUX,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,168.75,1
+City Hotel,53,February,2,3,2,0,0,BB,JPN,Offline TA/TO,TA/TO,0,0,0,A,0,No Deposit,0,Transient,68.0,1
+City Hotel,22,November,0,3,3,0,0,BB,ITA,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,118.58,1
+City Hotel,86,April,2,1,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,96.3,1
+Resort Hotel,112,February,0,2,2,0,0,FB,PRT,Groups,TA/TO,0,0,0,A,0,No Deposit,0,Transient-Party,68.0,0
+City Hotel,36,December,0,4,2,0,0,BB,FRA,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,168.73,0
+City Hotel,134,February,0,1,1,0,0,BB,PRT,Groups,TA/TO,0,0,0,A,0,No Deposit,0,Transient-Party,75.0,0
+City Hotel,56,March,2,3,3,0,0,BB,ESP,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,133.1,3
+Resort Hotel,0,August,0,1,2,0,0,BB,CHN,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,171.9,0
+Resort Hotel,66,August,0,4,2,0,0,BB,PRT,Online TA,TA/TO,0,0,0,A,0,No Deposit,0,Transient,230.0,2
+Resort Hotel,1,October,0,2,1,0,0,BB,GBR,Online TA,TA/TO,0,0,0,E,0,No Deposit,0,Transient,96.0,0
+City Hotel,42,February,1,4,2,0,0,SC,FRA,Online TA,TA/TO,0,0,0,A,2,No Deposit,0,Transient,74.8,1
+City Hotel,32,May,0,1,2,0,0,BB,PRT,Direct,Direct,0,0,0,D,0,No Deposit,0,Transient,129.2,0
+City Hotel,24,February,0,5,2,0,0,BB,GBR,Online TA,TA/TO,0,0,0,D,0,No Deposit,0,Transient,97.58,0

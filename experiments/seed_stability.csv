@@ -1,6 +1,6 @@
 seed,lime_r2,top5
-0,0.4108191170696691,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, market_segment"
-1,0.39642812004293415,"lead_time, previous_bookings_not_canceled, is_repeated_guest, market_segment, customer_type"
-2,0.4074798032683514,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, arrival_date_month"
-3,0.4169665180036224,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, market_segment"
-4,0.41089766876763034,"lead_time, previous_bookings_not_canceled, is_repeated_guest, market_segment, customer_type"
+0,0.41508653290842523,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, market_segment"
+1,0.4018998704129608,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, market_segment"
+2,0.40637024551497547,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, arrival_date_month"
+3,0.41565264530629975,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, market_segment"
+4,0.41279015823141607,"lead_time, previous_bookings_not_canceled, is_repeated_guest, customer_type, market_segment"
