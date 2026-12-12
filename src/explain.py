@@ -114,7 +114,9 @@ class ExplanationPipeline:
 
     # ------------------------------------------------------------------ LIME
     def lime_explain(self, xt, seed=SEED, num_samples=LIME_SAMPLES):
-        exp = self._lime_explainer(seed).explain_instance(
+        explainer = self._lime_explainer(seed)
+        explainer.random_state.seed(seed)     # same seed + same booking = same explanation, whatever ran before
+        exp = explainer.explain_instance(
             xt, self.clf.predict_proba, labels=(1,),
             num_features=len(self.names), num_samples=num_samples)
         weights = {self.names[i]: float(w) for i, w in exp.as_map()[1]}
