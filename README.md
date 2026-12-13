@@ -2,7 +2,7 @@
 
 A machine learning web app that predicts whether a hotel booking will be cancelled and explains each prediction with LIME and SHAP.
 
-**Live app:** _tba_ (add the Streamlit Community Cloud link once deployed)
+**Live app:** https://hotel-cancellation-explainer.streamlit.app/ 
 
 ## Problem and data
 
