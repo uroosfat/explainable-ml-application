@@ -1,0 +1,39 @@
+
+=== Case 1_high_fidelity_strong_agreement (test row 7695, actually cancelled: 0) ===
+model P(cancel) = 0.011 | SHAP base = 0.262 | LIME R2 = 0.432 | LIME surrogate = 0.041
+LIME top 3: lead_time, country, previous_bookings_not_canceled | SHAP top 3: previous_bookings_not_canceled, lead_time, country
+feature                                  value   LIME wt      SHAP
+previous_bookings_not_canceled               1    -0.044    -0.103
+lead_time                                    0    -0.069    -0.054
+country                                    PRT     0.048     0.045
+customer_type                            Group    -0.030    -0.043
+is_repeated_guest                            1    -0.032    -0.029
+adr                                       67.0    -0.021    -0.036
+market_segment                          Direct    -0.032    -0.021
+total_of_special_requests                    0     0.016     0.020
+
+=== Case 2_low_fidelity (test row 4730, actually cancelled: 0) ===
+model P(cancel) = 0.287 | SHAP base = 0.262 | LIME R2 = 0.167 | LIME surrogate = 0.252
+LIME top 3: market_segment, customer_type, total_of_special_requests | SHAP top 3: country, market_segment, total_of_special_requests
+feature                                  value   LIME wt      SHAP
+country                                    BEL    -0.059    -0.152
+market_segment                       Online TA     0.118     0.085
+total_of_special_requests                    2    -0.061    -0.082
+adr                                       55.8    -0.058    -0.066
+customer_type                        Transient     0.075     0.025
+hotel                             Resort Hotel     0.017     0.078
+lead_time                                   54     0.039     0.047
+arrival_date_month                    November     0.008     0.046
+
+=== Case 3_substantial_disagreement (test row 14183, actually cancelled: 0) ===
+model P(cancel) = 0.187 | SHAP base = 0.262 | LIME R2 = 0.201 | LIME surrogate = 0.197
+LIME top 3: market_segment, total_of_special_requests, customer_type | SHAP top 3: country, adr, market_segment
+feature                                  value   LIME wt      SHAP
+market_segment                       Online TA     0.120     0.060
+country                                    BEL    -0.061    -0.113
+adr                                       59.4    -0.069    -0.105
+total_of_special_requests                    1    -0.085    -0.059
+customer_type                        Transient     0.073     0.021
+hotel                             Resort Hotel     0.016     0.054
+lead_time                                   65     0.040     0.025
+arrival_date_month                     January     0.025     0.036
