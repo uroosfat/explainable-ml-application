@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 import shap
 from lime.lime_tabular import LimeTabularExplainer
+from sklearn.linear_model import Ridge
 
 warnings.filterwarnings("ignore", message="X does not have valid feature names")
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # saved pipeline may reference src/preprocess.py
@@ -33,10 +34,18 @@ ARTIFACTS_DIR = ROOT / "artifacts"
 EXPERIMENTS_DIR = ROOT / "experiments"
 SEED = 42
 N_EVAL = 30            # number of random test observations to evaluate
-LIME_SAMPLES = 3000    # perturbed samples LIME draws per explanation
-LIME_KERNEL_WIDTH = 0.75      # lime's default is 0.75*sqrt(22) = 3.5, which is too wide here (see kernel sensitivity table)
-LIME_AROUND_INSTANCE = False
-LIME_DISCRETIZE = True
+N_DEV = 40             # development rows used ONLY to choose LIME settings (disjoint from the 30 evaluation rows)
+
+# LIME settings, chosen on the development rows (src/lime_selection.py -> experiments/lime_dev_selection.csv).
+# A perturbed sample typically differs from the booking in ~9 of 22 features, so with kernel width 0.75 only
+# a few dozen of the samples carry real weight. More samples raise that effective sample size, which lowers
+# the surrogate's overfitting (held-out fidelity 0.19 -> 0.30 on the dev rows) and makes the top features
+# more stable across seeds, without changing WHAT is explained (same kernel, same regulariser).
+LIME_SAMPLES = 10000          # was 3000
+LIME_KERNEL_WIDTH = 0.75      # unchanged: wider kernels fit a near-global linear model (see kernel sensitivity)
+LIME_RIDGE_ALPHA = 1.0        # unchanged: lime's default Ridge(alpha=1), now passed explicitly
+LIME_AROUND_INSTANCE = False  # has no effect while discretize_continuous=True (all features are then sampled as categories)
+LIME_DISCRETIZE = True        # quartile bins; 'decile' was tried on the dev rows and did not help
 SCALE = "probability of cancellation (0 to 1)"
 
 
@@ -118,7 +127,8 @@ class ExplanationPipeline:
         explainer.random_state.seed(seed)     # same seed + same booking = same explanation, whatever ran before
         exp = explainer.explain_instance(
             xt, self.clf.predict_proba, labels=(1,),
-            num_features=len(self.names), num_samples=num_samples)
+            num_features=len(self.names), num_samples=num_samples,
+            model_regressor=Ridge(alpha=LIME_RIDGE_ALPHA, fit_intercept=True, random_state=seed))
         weights = {self.names[i]: float(w) for i, w in exp.as_map()[1]}
         return {"weights": weights, "fidelity_r2": _first(exp.score),
                 "surrogate_pred": _first(exp.local_pred)}
@@ -214,17 +224,74 @@ def shap_explain(row_df):
 
 
 # ====================================================================== evaluation
+def dev_and_eval_indices(n_test, n_eval=N_EVAL, n_dev=N_DEV, seed=SEED):
+    """The 30 evaluation rows (same draw as before) and a disjoint set of development rows."""
+    eval_idx = np.random.RandomState(seed).choice(n_test, n_eval, replace=False)
+    rest = np.setdiff1d(np.arange(n_test), eval_idx)
+    dev_idx = np.random.RandomState(seed).permutation(rest)[:n_dev]
+    return [int(i) for i in eval_idx], [int(i) for i in dev_idx]
+
+
+def _lime_draw(ep, xt, seed, num_samples, kernel_width, alpha, discretizer="quartile"):
+    """One LIME fit on a fresh explainer that also records the perturbation data (evaluation only)."""
+    e = LimeTabularExplainer(
+        ep.Xt_lime, feature_names=ep.names, categorical_features=ep.cat_idx, categorical_names=ep.cat_names,
+        class_names=["not cancelled", "cancelled"], mode="classification", discretize_continuous=LIME_DISCRETIZE,
+        discretizer=discretizer, random_state=seed, kernel_width=kernel_width,
+        sample_around_instance=LIME_AROUND_INSTANCE)
+    store, base = {}, e.base
+    orig = base.explain_instance_with_data
+
+    def wrapped(data, labels, distances, label, *a, **k):
+        store.update(X=data, y=labels[:, label], w=base.kernel_fn(distances))
+        return orig(data, labels, distances, label, *a, **k)
+    base.explain_instance_with_data = wrapped
+    e.random_state.seed(seed)
+    exp = e.explain_instance(xt, ep.clf.predict_proba, labels=(1,), num_features=len(ep.names),
+                             num_samples=num_samples,
+                             model_regressor=Ridge(alpha=alpha, fit_intercept=True, random_state=seed))
+    w = store["w"]
+    store.update(weights={ep.names[i]: float(v) for i, v in exp.as_map()[1]}, r2=_first(exp.score),
+                 surrogate=_first(exp.local_pred), ess=float(w.sum() ** 2 / (w ** 2).sum()))
+    return store
+
+
+def lime_diagnostics(ep, xt, seed=SEED, num_samples=None, kernel_width=None, alpha=None,
+                     discretizer="quartile", seeds=(0, 1, 2, 3, 4)):
+    """In-sample R2, held-out R2 (surrogate fitted on one perturbation draw, scored on an independent
+    draw of the same neighbourhood), effective sample size and top-3 stability across seeds."""
+    n = num_samples or LIME_SAMPLES
+    kw = LIME_KERNEL_WIDTH if kernel_width is None else kernel_width
+    a = LIME_RIDGE_ALPHA if alpha is None else alpha
+    A = _lime_draw(ep, xt, seed, n, kw, a, discretizer)
+    B = _lime_draw(ep, xt, seed + 1000, n, kw, a, discretizer)
+    m = Ridge(alpha=a, fit_intercept=True).fit(A["X"], A["y"], sample_weight=A["w"])
+    heldout = m.score(B["X"][1:], B["y"][1:], sample_weight=B["w"][1:])      # row 0 is the booking itself
+    tops = []
+    for s_ in seeds:
+        d = _lime_draw(ep, xt, s_, n, kw, a, discretizer)["weights"]
+        tops.append(set(sorted(d, key=lambda f: -abs(d[f]))[:3]))
+    jac = [len(p & q) / len(p | q) for i, p in enumerate(tops) for q in tops[i + 1:]] or [np.nan]
+    return {"weights": A["weights"], "r2": A["r2"], "r2_heldout": float(heldout), "surrogate": A["surrogate"],
+            "ess": A["ess"], "seed_jaccard_top3": float(np.mean(jac))}
+
+
 def evaluate_sample(ep, n=N_EVAL, seed=SEED):
     from preprocess import load_split
     _, _, X_test, y_test = load_split()
-    idx = np.random.RandomState(seed).choice(len(X_test), n, replace=False)
+    idx, _ = dev_and_eval_indices(len(X_test), n)
     rows = []
     for k, i in enumerate(idx, 1):
         r = ep.explain(X_test.iloc[[i]])
+        dg = lime_diagnostics(ep, ep._transform(X_test.iloc[[i]][ep.features])[0])
         rows.append({"test_index": int(i), "actual": int(y_test.iloc[i]),
                      "model_prob": r["model_probability"],
                      "lime_surrogate_pred": r["lime"]["surrogate_pred"],
+                     "lime_surrogate_abs_err": abs(r["lime"]["surrogate_pred"] - r["model_probability"]),
                      "lime_r2": r["lime"]["fidelity_r2"],
+                     "lime_r2_heldout": dg["r2_heldout"],
+                     "lime_effective_samples": dg["ess"],
+                     "lime_seed_jaccard_top3": dg["seed_jaccard_top3"],
                      "shap_base": r["shap"]["base_value"],
                      "shap_reconstructed": r["shap"]["reconstructed"],
                      "shap_abs_error": r["shap"]["abs_error"],
@@ -234,6 +301,25 @@ def evaluate_sample(ep, n=N_EVAL, seed=SEED):
                      "shap_top3": ", ".join(r["shap"]["top3"])})
         print(f"  {k}/{n} done")
     return pd.DataFrame(rows), X_test
+
+
+def compare_with_previous_setting(ep, X_test, idx, old_samples=3000):
+    """Same 30 rows: previous LIME setting (3000 samples) vs the current one. Reporting only."""
+    out = []
+    for label, n_s in [(f"previous ({old_samples} samples)", old_samples), (f"current ({LIME_SAMPLES} samples)", LIME_SAMPLES)]:
+        rows = []
+        for i in idx:
+            xt = ep._transform(X_test.iloc[[i]][ep.features])[0]
+            p = float(ep.clf.predict_proba(xt.reshape(1, -1))[0, 1])
+            dg = lime_diagnostics(ep, xt, num_samples=n_s)
+            ag = agreement(dg["weights"], ep.shap_explain(xt)["values"])
+            rows.append([dg["r2"], dg["r2_heldout"], abs(dg["surrogate"] - p), dg["seed_jaccard_top3"],
+                         ag["top3"], ag["directional"]])
+        a = pd.DataFrame(rows, columns=["r2", "r2_heldout", "surrogate_abs_err", "seed_jaccard_top3",
+                                        "top3_agreement", "directional_agreement"])
+        out.append({"setting": label, **{f"{c}_mean": a[c].mean() for c in a},
+                    "r2_median": a["r2"].median(), "r2_min": a["r2"].min(), "r2_max": a["r2"].max()})
+    return pd.DataFrame(out)
 
 
 def seed_stability(ep, row_df, seeds=(0, 1, 2, 3, 4)):
@@ -249,32 +335,34 @@ def seed_stability(ep, row_df, seeds=(0, 1, 2, 3, 4)):
     return pd.DataFrame(rows), counts, float(np.mean(jac))
 
 
-def kernel_sensitivity(ep, X_test, test_indices, widths=(None, 2.0, 1.0, 0.75, 0.5)):
-    """How LIME fidelity and LIME-SHAP agreement change with LIME's kernel width."""
-    global LIME_KERNEL_WIDTH
-    saved, out = LIME_KERNEL_WIDTH, []
+def kernel_sensitivity(ep, X_test, rows, widths=(None, 2.0, 1.0, 0.75, 0.5)):
+    """How LIME changes with its kernel width (run on the development rows)."""
+    out = []
     for w in widths:
-        LIME_KERNEL_WIDTH = w
-        ep._lime_cache = {}
-        r2, ag = [], []
-        for i in test_indices:
-            r = ep.explain(X_test.iloc[[i]])
-            r2.append(r["lime"]["fidelity_r2"]); ag.append(r["agreement"]["top3"])
-        out.append({"kernel_width": "default (3.52)" if w is None else w,
-                    "mean_lime_r2": np.mean(r2), "mean_top3_agreement": np.mean(ag)})
-    LIME_KERNEL_WIDTH = saved
-    ep._lime_cache = {}
+        kw = (0.75 * np.sqrt(len(ep.names))) if w is None else w
+        r2, ho, err, ag = [], [], [], []
+        for i in rows:
+            xt = ep._transform(X_test.iloc[[i]][ep.features])[0]
+            p = float(ep.clf.predict_proba(xt.reshape(1, -1))[0, 1])
+            dg = lime_diagnostics(ep, xt, kernel_width=kw, seeds=())
+            r2.append(dg["r2"]); ho.append(dg["r2_heldout"]); err.append(abs(dg["surrogate"] - p))
+            ag.append(agreement(dg["weights"], ep.shap_explain(xt)["values"])["top3"])
+        out.append({"kernel_width": f"default ({kw:.2f})" if w is None else w, "mean_lime_r2": np.mean(r2),
+                    "mean_lime_r2_heldout": np.mean(ho), "mean_surrogate_abs_err": np.mean(err),
+                    "mean_top3_agreement": np.mean(ag)})
     return pd.DataFrame(out)
 
 
 def main():
     EXPERIMENTS_DIR.mkdir(exist_ok=True)
     ep = get_pipeline()
+    print(f"LIME: {LIME_SAMPLES} samples, kernel width {LIME_KERNEL_WIDTH}, Ridge alpha {LIME_RIDGE_ALPHA}")
     print(f"Evaluating {N_EVAL} random test observations ...")
     df, X_test = evaluate_sample(ep)
     df.to_csv(EXPERIMENTS_DIR / "explanation_eval_30.csv", index=False)
 
-    cols = ["lime_r2", "shap_abs_error", "top3_agreement", "directional_agreement"]
+    cols = ["lime_r2", "lime_r2_heldout", "lime_surrogate_abs_err", "lime_seed_jaccard_top3",
+            "shap_abs_error", "top3_agreement", "directional_agreement"]
     summ = df[cols].agg(["mean", "median", "min", "max"]).T
     summ.to_csv(EXPERIMENTS_DIR / "explanation_eval_30_summary.csv")
     print("\nSummary over", N_EVAL, "observations:\n", summ.round(4))
@@ -292,9 +380,14 @@ def main():
     print("\nRepresentative cases:\n", case_df[["test_index", "model_prob", "lime_r2",
                                               "top3_agreement", "lime_top3", "shap_top3"]])
 
-    ks = kernel_sensitivity(ep, X_test, df["test_index"].tolist())
+    cmp = compare_with_previous_setting(ep, X_test, df["test_index"].tolist())
+    cmp.to_csv(EXPERIMENTS_DIR / "lime_setting_comparison.csv", index=False)
+    print("\nPrevious vs current LIME setting (same 30 rows):\n", cmp.round(3).T)
+
+    _, dev_idx = dev_and_eval_indices(len(X_test))
+    ks = kernel_sensitivity(ep, X_test, dev_idx)
     ks.to_csv(EXPERIMENTS_DIR / "lime_kernel_sensitivity.csv", index=False)
-    print("\nLIME kernel width sensitivity (same 30 observations):\n", ks.round(3))
+    print("\nLIME kernel width sensitivity (development rows):\n", ks.round(3))
 
     i = int(df.iloc[0]["test_index"])
     st, counts, jac = seed_stability(ep, X_test.iloc[[i]])
